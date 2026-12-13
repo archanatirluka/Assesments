@@ -1,1 +1,381 @@
+Section A: Conceptual & DDL
+
+Question 1: C. Predictive: what may happen
+Question 2: A. clean
+Question 3: C. JSON
+Question 4: B. The INSERT is rejected with a foreign-key error
+Question 5: D. Add a third table, Enrollments, holding student_id and course_id as foreign keys
+Question 6 (DDL Schema):
+
+
+CREATE TABLE Branches (
+    Branch_ID INT PRIMARY KEY,
+    Branch_Name VARCHAR(100) NOT NULL UNIQUE,
+    City VARCHAR(50) DEFAULT 'HYDERABAD'
+);
+
+CREATE TABLE Staff (
+    Staff_ID INT PRIMARY KEY,
+    Staff_Name VARCHAR(100) NOT NULL,
+    Branch_ID INT,
+    FOREIGN KEY (Branch_ID) REFERENCES Branches (Branch_ID)
+);
+
+
+Section B: Core SQL
+
+
+Question 1:
+SELECT DISTINCT City
+FROM Customers
+WHERE Customer_Type = 'Business' 
+  AND City NOT IN ('Pune')
+ORDER BY City;
+
+
+Question 2:
+SELECT Customer_Name, City
+FROM Customers
+WHERE Customer_Type = 'Retail'  
+  AND Customer_Name NOT LIKE 'A%'
+  AND (City = 'Hyderabad' OR City = 'Chennai')
+ORDER BY Customer_Name;
+
+
+Question 3:
+SELECT Transaction_ID, Payment_Method, Amount
+FROM Transactions 
+WHERE Payment_Method IN ('UPI', 'CARD')
+  AND Transaction_Date BETWEEN '2025-04-01' AND '2025-06-30'
+  AND Amount BETWEEN 20000 AND 100000
+ORDER BY Transaction_ID ASC;
+
+
+Question 4:
+SELECT Customer_ID, Customer_Name
+FROM Customers
+WHERE Email IS NULL
+ORDER BY Customer_ID;
+
+
+Question 5:
+SELECT COUNT(*) AS All_Rows,
+       COUNT(Email) AS With_Email,
+       COUNT(DISTINCT City) AS Cities
+FROM Customers;
+
+
+Question 6:
+SELECT Lead_Name, City, COUNT(*) AS Times
+FROM Leads
+GROUP BY Lead_Name, City
+HAVING COUNT(*) > 1;
+
+
+Question 7:
+SELECT Channel,
+       COUNT(*) AS Txns,
+       SUM(Amount) AS Total,
+       ROUND(AVG(Amount), 2) AS Average,
+       MIN(Amount) AS Smallest,
+       MAX(Amount) AS Largest
+FROM Transactions
+WHERE Status = 'Success'
+GROUP BY Channel
+HAVING COUNT(*) >= 5
+ORDER BY Total DESC;
+
+
+Question 8:
+SELECT c.Customer_Name, a.Account_Type, t.Transaction_ID, t.Amount
+FROM Transactions t
+JOIN Accounts a ON t.Account_ID = a.Account_ID
+JOIN Customers c ON a.Customer_ID = c.Customer_ID
+WHERE t.Channel = 'UPI'
+  AND t.Status = 'Success'
+ORDER BY t.Transaction_ID;
+
+
+Question 9:
+SELECT Customer_Name,
+       COUNT(Account_ID) AS Accounts,
+       IFNULL(SUM(Current_Balance), 0) AS Total_Balance
+FROM Customers
+LEFT JOIN Accounts ON Customers.Customer_ID = Accounts.Customer_ID
+GROUP BY Customers.Customer_ID, Customer_Name
+ORDER BY Total_Balance DESC, Customer_Name;
+Question 10 (a):
+SELECT Lead_ID, Lead_Name, Customer_Name
+FROM Leads
+LEFT JOIN Customers ON Leads.Customer_ID = Customers.Customer_ID
+ORDER BY Lead_ID;
+
+
+Question 10 (b):
+SELECT Customer_Name, Lead_ID, Lead_Name
+FROM Customers
+LEFT JOIN Leads ON Customers.Customer_ID = Leads.Customer_ID
+UNION
+SELECT Customer_Name, Lead_ID, Lead_Name
+FROM Leads
+LEFT JOIN Customers ON Leads.Customer_ID = Customers.Customer_ID
+ORDER BY Customer_Name, Lead_ID;
+
+
+Question 11:
+SELECT DISTINCT Customer_Name
+FROM Customers
+JOIN Accounts ON Customers.Customer_ID = Accounts.Customer_ID
+WHERE Current_Balance > (SELECT AVG(Current_Balance) FROM Accounts)
+ORDER BY Customer_Name;
+
+
+Question 12:
+SELECT Customer_ID, Customer_Name
+FROM Customers
+WHERE EXISTS (
+    SELECT 1 FROM Accounts
+    JOIN Transactions ON Accounts.Account_ID = Transactions.Account_ID
+    WHERE Accounts.Customer_ID = Customers.Customer_ID
+      AND Transactions.Status = 'Failed'
+)
+ORDER BY Customer_ID;
+
+
+Question 13:
+SELECT Account_ID, Customer_ID, Current_Balance
+FROM Accounts a
+WHERE Current_Balance > (
+    SELECT AVG(Current_Balance)
+    FROM Accounts
+    WHERE Customer_ID = a.Customer_ID
+)
+ORDER BY Account_ID;
+
+
+Question 14:
+SELECT Customer_Name
+FROM Customers
+WHERE City = 'Hyderabad'
+UNION
+SELECT Customer_Name
+FROM Customers
+WHERE Customer_Type = 'Business'
+ORDER BY Customer_Name;
+
+
+Question 15:
+SELECT Account_ID, Current_Balance,
+       CASE
+           WHEN Current_Balance >= 300000 THEN 'High'
+           WHEN Current_Balance >= 100000 THEN 'Medium'
+           ELSE 'Low'
+       END AS Band
+FROM Accounts
+ORDER BY Account_ID;
+
+
+Question 16:
+SELECT Account_Type, Account_ID, Current_Balance,
+       ROW_NUMBER() OVER (PARTITION BY Account_Type ORDER BY Current_Balance DESC, Account_ID) AS Row_No,
+       RANK() OVER (PARTITION BY Account_Type ORDER BY Current_Balance DESC) AS Rnk,
+       DENSE_RANK() OVER (PARTITION BY Account_Type ORDER BY Current_Balance DESC) AS Dense_Rnk
+FROM Accounts
+ORDER BY Account_Type, Row_No;
+
+
+
+Question 17:
+SELECT Account_ID, Transaction_ID, Transaction_Date, Amount,
+       LAG(Amount) OVER (PARTITION BY Account_ID ORDER BY Transaction_Date, Transaction_ID) AS Prev_Amount,
+       LEAD(Amount) OVER (PARTITION BY Account_ID ORDER BY Transaction_Date, Transaction_ID) AS Next_Amount,
+       Amount - LAG(Amount) OVER (PARTITION BY Account_ID ORDER BY Transaction_Date, Transaction_ID) AS Amount_Change
+FROM Transactions
+WHERE Status = 'Success'
+  AND Account_ID IN (101, 103)
+ORDER BY Account_ID, Transaction_Date;
+
+
+
+Question 18:
+SELECT Lead_ID,
+       LOWER(TRIM(Source)) AS Clean_Source,
+       SUBSTRING_INDEX(Lead_Name, ' ', 1) AS First_Name,
+       CHAR_LENGTH(Lead_Name) AS Name_Length,
+       CONCAT(Lead_Name, ' - ', City) AS Label,
+       REPLACE(City, 'Hyderabad', 'HYD') AS Short_City
+FROM Leads
+WHERE Lead_ID IN (1, 2, 3, 5)
+ORDER BY Lead_ID;
+
+
+
+Question 19:
+SELECT Customer_ID,
+       DATE_FORMAT(Joined_Date, '%d-%m-%Y') AS Joined_On,
+       YEAR(Joined_Date) AS Joined_Year,
+       DATEDIFF('2025-07-01', Joined_Date) AS Days_With_Bank,
+       TIMESTAMPDIFF(YEAR, Joined_Date, '2025-07-01') AS Years_With_Bank,
+       DATE_ADD(Joined_Date, INTERVAL 30 DAY) AS Review_Date
+FROM Customers
+WHERE Customer_ID IN (1, 4, 8)
+ORDER BY Customer_ID;
+
+
+
+Section C: Advanced Business Analytics:
+
+
+Question 1:
+WITH Monthly AS (
+    SELECT SUBSTR(Transaction_Date, 1, 7) AS Txn_Month,
+           SUM(Amount) AS Total
+    FROM Transactions
+    WHERE Status = 'Success'
+    GROUP BY SUBSTR(Transaction_Date, 1, 7)
+),
+WithPrev AS (
+    SELECT Txn_Month, Total,
+           LAG(Total) OVER (ORDER BY Txn_Month) AS Prev_Total
+    FROM Monthly
+)
+SELECT Txn_Month, Total, Prev_Total,
+       Total - Prev_Total AS Month_Change,
+       ROUND(100.0 * (Total - Prev_Total) / Prev_Total, 1) AS Change_Pct,
+       CASE
+           WHEN Prev_Total IS NULL THEN 'First month'
+           WHEN Total > Prev_Total THEN 'Up'
+           WHEN Total < Prev_Total THEN 'Down'
+           ELSE 'Flat'
+       END AS Trend
+FROM WithPrev
+ORDER BY Txn_Month;
+
+
+Question 2:
+WITH CustTotals AS (
+    SELECT c.Customer_ID, c.Customer_Name, c.City,
+           SUM(t.Amount) AS Total_Success
+    FROM Customers c
+    JOIN Accounts a ON a.Customer_ID = c.Customer_ID
+    JOIN Transactions t ON t.Account_ID = a.Account_ID
+    WHERE t.Status = 'Success'
+    GROUP BY c.Customer_ID, c.Customer_Name, c.City
+),
+Ranked AS (
+    SELECT City, Customer_Name, Total_Success,
+           ROW_NUMBER() OVER (PARTITION BY City ORDER BY Total_Success DESC, Customer_Name) AS City_Rank
+    FROM CustTotals
+)
+SELECT City, City_Rank, Customer_Name, Total_Success
+FROM Ranked
+WHERE City_Rank <= 2
+ORDER BY City, City_Rank;
+
+
+Question 3:
+WITH CustTotals AS (
+    SELECT c.Customer_ID, c.Customer_Name,
+           COUNT(t.Transaction_ID) AS Txn_Count,
+           COALESCE(SUM(t.Amount), 0) AS Total_Success
+    FROM Customers c
+    LEFT JOIN Accounts a ON a.Customer_ID = c.Customer_ID
+    LEFT JOIN Transactions t ON t.Account_ID = a.Account_ID
+                            AND t.Status = 'Success'
+    GROUP BY c.Customer_ID, c.Customer_Name
+)
+SELECT Customer_Name, Txn_Count, Total_Success,
+       CASE
+           WHEN Total_Success >= 300000 THEN 'Platinum'
+           WHEN Total_Success >= 100000 THEN 'Gold'
+           WHEN Total_Success > 0 THEN 'Silver'
+           ELSE 'Inactive'
+       END AS Segment,
+       CASE
+           WHEN Total_Success > (SELECT AVG(Total_Success) FROM CustTotals)
+           THEN 'Yes' ELSE 'No'
+       END AS Above_Avg,
+       RANK() OVER (ORDER BY Total_Success DESC) AS Value_Rank
+FROM CustTotals
+ORDER BY Value_Rank, Customer_Name;
+
+
+Question 4:
+WITH Latest AS (
+    SELECT Account_ID, Transaction_Date, Transaction_Type, Amount,
+           ROW_NUMBER() OVER (PARTITION BY Account_ID ORDER BY Transaction_Date DESC, Transaction_ID DESC) AS rn
+    FROM Transactions
+    WHERE Status = 'Success'
+)
+SELECT c.Customer_Name, l.Account_ID,
+       l.Transaction_Date AS Last_Txn_Date,
+       l.Transaction_Type, l.Amount,
+       DATEDIFF('2025-07-01', l.Transaction_Date) AS Days_Since
+FROM Latest l
+JOIN Accounts a ON a.Account_ID = l.Account_ID
+JOIN Customers c ON c.Customer_ID = a.Customer_ID
+WHERE l.rn = 1
+ORDER BY l.Account_ID;
+
+
+Question 5:
+SELECT c.Customer_Name, c.City,
+       SUM(a.Current_Balance) AS Total_Balance,
+       COALESCE((SELECT MAX(t2.Transaction_Date)
+                 FROM Accounts a2
+                 JOIN Transactions t2 ON t2.Account_ID = a2.Account_ID
+                 WHERE a2.Customer_ID = c.Customer_ID
+                   AND t2.Status = 'Success'), 'Never') AS Last_Success
+FROM Customers c
+JOIN Accounts a ON a.Customer_ID = c.Customer_ID
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM Accounts a3
+    JOIN Transactions t3 ON t3.Account_ID = a3.Account_ID
+    WHERE a3.Customer_ID = c.Customer_ID
+      AND t3.Status = 'Success'
+      AND t3.Transaction_Date >= '2025-04-02'
+)
+GROUP BY c.Customer_ID, c.Customer_Name, c.City
+ORDER BY Total_Balance DESC;
+
+
+Question 6:
+WITH CustTotals AS (
+    SELECT c.Customer_ID,
+           SUBSTR(c.Joined_Date, 1, 4) AS Join_Year,
+           c.Customer_Type,
+           COUNT(t.Transaction_ID) AS Txn_Count,
+           COALESCE(SUM(t.Amount), 0) AS Total_Success
+    FROM Customers c
+    LEFT JOIN Accounts a ON a.Customer_ID = c.Customer_ID
+    LEFT JOIN Transactions t ON t.Account_ID = a.Account_ID
+                            AND t.Status = 'Success'
+    GROUP BY c.Customer_ID, SUBSTR(c.Joined_Date, 1, 4), c.Customer_Type
+)
+SELECT Join_Year, Customer_Type,
+       COUNT(*) AS Customers,
+       SUM(CASE WHEN Txn_Count > 0 THEN 1 ELSE 0 END) AS Active_Customers,
+       ROUND(100.0 * SUM(CASE WHEN Txn_Count > 0 THEN 1 ELSE 0 END) / COUNT(*), 1) AS Active_Pct,
+       SUM(Total_Success) AS Total_Success
+FROM CustTotals
+GROUP BY Join_Year, Customer_Type
+ORDER BY Join_Year, Customer_Type;
+
+
+Question 7:
+WITH MonthlyChannel AS (
+    SELECT SUBSTR(Transaction_Date, 1, 7) AS Txn_Month,
+           Channel,
+           SUM(Amount) AS Total
+    FROM Transactions
+    WHERE Status = 'Success'
+    GROUP BY SUBSTR(Transaction_Date, 1, 7), Channel
+)
+SELECT Txn_Month, Channel, Total,
+       ROUND(100.0 * Total / SUM(Total) OVER (PARTITION BY Txn_Month), 1) AS Month_Share_Pct,
+       RANK() OVER (PARTITION BY Txn_Month ORDER BY Total DESC) AS Month_Rank,
+       SUM(Total) OVER (PARTITION BY Channel ORDER BY Txn_Month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS Running_Total
+FROM MonthlyChannel
+ORDER BY Txn_Month, Channel;
 
