@@ -27,6 +27,6 @@ Four tables: `Customers`, `Accounts`, `Transactions` and `Leads`.
 - Write the SQL only. Run it on the sample data to check it.
 
 ## Files
-- `slna exam.docx` - question paper
+- `AIAH exam.docx` - question paper
 - `AIAH_SQL_Sample_Data_v4_1_MySQL.sql`
 - `AIAH_SQL_Sample_Data_v4_1_SQLite.sql`
